@@ -11,7 +11,7 @@ jobs:
       working-directory: ./python
     strategy:
       matrix:
-        python-version: [ '3.9', '3.11', '3.12' ]
+        python-version: [ '3.11', '3.12', '3.13' ]
 
     steps:
       - uses: actions/checkout@v2
@@ -116,7 +116,7 @@ jobs:
             rm -rf build/ wheelhouse/ dist/
             find . -name "*.egg-info" -type d -exec rm -rf {} +
 
-          CIBW_BUILD: cp310-* cp311-* cp312-*
+          CIBW_BUILD: cp311-* cp312-* cp313-*
           CIBW_BEFORE_ALL_LINUX: |
             yum install -y openblas-devel lapack-devel
             yum install -y openblas-devel.i686 lapack-devel.i686
@@ -144,7 +144,7 @@ jobs:
     if: github.ref == 'refs/heads/master' # ||  github.ref == 'refs/heads/migration_meson'
     strategy:
       matrix:
-        os: [macos-14]
+        os: [macos-15]
 
     steps:
       - uses: actions/checkout@v4
@@ -179,10 +179,9 @@ jobs:
           CIBW_BEFORE_BUILD: |
             pip install numpy meson meson-python charset-normalizer setuptools ninja
             meson setup --wipe build
-          CIBW_BUILD: cp310-* cp311-* cp312-*
+          CIBW_BUILD: cp311-* cp312-* cp313-* 
           # CIBW_ARCHS_MACOS: arm64, universal2
           CIBW_ARCHS_MACOS: arm64
-          # CIBW_ENVIRONMENT_MACOS: MACOSX_DEPLOYMENT_TARGET=10.15
           CIBW_ENVIRONMENT_MACOS: MACOSX_DEPLOYMENT_TARGET=11.0
           # CIBW_REPAIR_WHEEL_COMMAND_MACOS: "delocate-wheel --require-archs arm64 --check-archs --ignore-missing-dependencies {wheel}"
           CIBW_REPAIR_WHEEL_COMMAND_MACOS: "python repair_wheel_mac.py -w {dest_dir} {wheel}"
@@ -240,7 +239,7 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - uses: pypa/gh-action-pypi-publish@v1.4.2
+      - uses: pypa/gh-action-pypi-publish@v1.14.3
         with:
           user: __token__
           password: ${{ secrets.PYPI_API_TOKEN }}
