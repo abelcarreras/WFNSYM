@@ -121,7 +121,7 @@ jobs:
             yum install -y openblas-devel lapack-devel
             yum install -y openblas-devel.i686 lapack-devel.i686
             python -m pip install --upgrade pip
-            python -m pip install --force-reinstall ninja
+            python -m pip install --force-reinstall meson meson-python ninja
             python -m pip install flake8 pytest meson meson-python charset-normalizer setuptools
             if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
@@ -148,7 +148,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
 
       - name: Clean previous build artifacts
         run: |
@@ -162,8 +164,7 @@ jobs:
         continue-on-error: true
 
       - name: Install cibuildwheel
-        run: python -m pip install cibuildwheel==2.17.0
-        #run: python -m pip install cibuildwheel==2.21.3
+        run: python -m pip install --upgrade cibuildwheel==2.23.3
 
       - name: Install dependencies
         run: |
