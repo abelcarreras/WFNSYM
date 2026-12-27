@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.egg-info/
+dist/
+wheelhouse/
+.venv/
+venv/
+
+# Meson and CMake
+/build/
+/EXE/
+/LIB/

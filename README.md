@@ -1,5 +1,3 @@
-[![Build Status](https://app.travis-ci.com/abelcarreras/WFNSYM.svg?branch=master)](https://app.travis-ci.com/abelcarreras/WFNSYM)
-[![Coverage Status](https://coveralls.io/repos/github/abelcarreras/WFNSYM/badge.svg?branch=master)](https://coveralls.io/github/abelcarreras/WFNSYM?branch=master)
 [![PyPI version](https://badge.fury.io/py/wfnsympy.svg)](https://badge.fury.io/py/wfnsympy)
 
 WFNSYM
@@ -11,33 +9,43 @@ the electronic wave function of molecules
 Installation instructions
 -------------------------
 
-1a. Requirements
-  - LAPACK & Blas libraries
-  - Fortran77 compiler (g77/ifort/gfortran)
-  - cmake 2.6+
+### Python module
 
-1b. Additional requirements for python module
-  - Python 3.5+
-  - numpy 1.x (not compatible with numpy 2.x!)
-  - scipy
-  - C compiler
+Pre-compiled wheels are available from PyPI:
+```shell
+pip install wfnsympy
+```
 
-2a. Install as standalone binary
-   ```shell
-   ./configure (see --help for available options)
-   cd build
-   make install
-   ```
-2b. Install as a python module
-   ```shell
-   cd python
-   python setup.py install --user
-   ```
+To install from source you need Python 3.9+, C and Fortran compilers (e.g. gcc & gfortran)
+and, except on macOS, a BLAS/LAPACK library (e.g. `libopenblas-dev` in Debian/Ubuntu).
+All other dependencies are installed automatically. From the root of this repository:
+```shell
+pip install .
+```
 
-b. Install from pip (pre-compiled versions available for python 3.6-3.10)
-   ```shell
-   pip install wfnsympy
-   ```
+By default Accelerate is used on macOS and OpenBLAS (or the system `lapack` and `blas`)
+elsewhere. Any other library can be selected by its pkg-config name:
+```shell
+pip install . -Csetup-args=-Dlapack=mkl-dynamic-lp64-seq
+```
+
+For development, use an editable install (Fortran code is recompiled on import when modified)
+and run the tests:
+```shell
+pip install meson-python ninja numpy
+pip install --no-build-isolation -e ".[test]"
+cd python/unittest
+pytest
+```
+
+### Standalone binary
+
+Requires LAPACK & BLAS libraries, a Fortran compiler (gfortran/ifort) and cmake 3.5+:
+```shell
+./configure   # see --help for available options
+cd build
+make install
+```
 
 Simple python API 
 -----------------

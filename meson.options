@@ -1,0 +1,7 @@
+option(
+  'lapack',
+  type: 'string',
+  value: 'auto',
+  description: 'BLAS/LAPACK library, as a pkg-config name (e.g. openblas, mkl-dynamic-lp64-seq). '
+    + 'auto: Accelerate on macOS; elsewhere OpenBLAS or, failing that, the system lapack and blas',
+)

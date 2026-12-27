@@ -7,144 +7,47 @@ jobs:
 
   test_code:
     runs-on: ubuntu-latest
-    env:
-      working-directory: ./python
     strategy:
       matrix:
         python-version: [ '3.11', '3.12', '3.13' ]
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v2
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Clean previous build artifacts
+      - name: Install system dependencies
         run: |
-          rm -rf build/ wheelhouse/ dist/
-          find . -name "*.egg-info" -type d -exec rm -rf {} +
+          sudo apt-get update
+          sudo apt-get install -y gfortran libopenblas-dev
 
-      - name: copy data to root (unix-like)
-        run: cp ../README.md .
-        working-directory: ${{env.working-directory}}
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get install -y libopenblas-dev liblapack-dev
-          python -m pip install --upgrade pip
-          python -m pip install --force-reinstall ninja
-          python -m pip install flake8 pytest meson meson-python charset-normalizer setuptools
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-        working-directory: ${{env.working-directory}}
       - name: Lint with flake8
         run: |
+          python -m pip install flake8
           # stop the build if there are Python syntax errors or undefined names
-          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+          flake8 python --count --select=E9,F63,F7,F82 --show-source --statistics
           # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
-          flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
-        working-directory: ${{env.working-directory}}
-      - name: Build c extensions
-        run: |
-          # python setup.py build_ext --inplace
-          python setup.py install
-          # pip install .
-        working-directory: ${{env.working-directory}}
-      - name: Test with pytest
-        run: |
-          # pytest test
-          python -m site
-          pip list
-          cd unittest
-          pytest
-        working-directory: ${{env.working-directory}}
+          flake8 python --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
 
+      - name: Install package
+        run: python -m pip install ".[test]"
+
+      - name: Test with pytest
+        run: python -m pytest
+        working-directory: ./python/unittest
+
+  # Wheels are configured in pyproject.toml ([tool.cibuildwheel])
   build_wheels:
     name: Build wheels on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    env:
-      working-directory: ./python
     needs: [ test_code ]
-    if: github.ref == 'refs/heads/master' # ||  github.ref == 'refs/heads/migration_meson'
+    # also built (but not uploaded) in pull requests, to check them before merging
+    if: github.ref == 'refs/heads/master' || github.event_name == 'pull_request'
     strategy:
       matrix:
-        os: [windows-2022, ubuntu-latest]
-        #os: [windows-2022]
-
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v3
-
-      - uses: msys2/setup-msys2@v2
-        if: runner.os == 'Windows'
-        with:
-          msystem: MINGW64
-          update: true
-          install: >
-            mingw-w64-x86_64-openblas
-
-      - name: copy data to root (unix-like)
-        run: |
-          ls -la
-          cp -r ${{env.working-directory}}/* .
-        continue-on-error: true
-
-      - name: copy data to root (windows)
-        run: |
-          xcopy .\python\* . /E /C /H /R /K /O /Y
-        continue-on-error: true
-
-      - name: Install cibuildwheel
-        # run: python -m pip install cibuildwheel==2.17.0
-        # run: python -m pip install cibuildwheel==2.21.3
-        run: python -m pip install cibuildwheel==2.23.3
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install --force-reinstall ninja
-          python -m pip install flake8 numpy pytest meson meson-python charset-normalizer setuptools
-          #if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-
-      - name: Build wheels
-        run: |
-          python -m cibuildwheel --output-dir wheelhouse
-        env:
-          CIBW_ARCHS_LINUX: "x86_64"
-          CIBW_BEFORE_BUILD: |
-            pip install numpy meson meson-python charset-normalizer setuptools ninja
-            rm -rf build/ wheelhouse/ dist/
-            find . -name "*.egg-info" -type d -exec rm -rf {} +
-
-          CIBW_BUILD: cp311-* cp312-* cp313-*
-          CIBW_BEFORE_ALL_LINUX: |
-            yum install -y openblas-devel lapack-devel
-            yum install -y openblas-devel.i686 lapack-devel.i686
-            python -m pip install --upgrade pip
-            python -m pip install --force-reinstall meson meson-python ninja
-            python -m pip install flake8 pytest meson meson-python charset-normalizer setuptools
-            if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-
-          CIBW_BEFORE_BUILD_WINDOWS: |
-            C:\msys64\usr\bin\pacman -S --noconfirm mingw-w64-x86_64-openblas
-            python -m pip install --force-reinstall ninja
-          CIBW_SKIP: "*-musllinux_* *win32*"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: cibw-wheels-${{ matrix.os }}-${{ strategy.job-index }}
-          path: ./wheelhouse/*.whl
-
-  build_wheels_mac:
-    name: Build wheels on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    env:
-      working-directory: ./python
-    needs: [ test_code ]
-    if: github.ref == 'refs/heads/master' # ||  github.ref == 'refs/heads/migration_meson'
-    strategy:
-      matrix:
-        os: [macos-15]
+        os: [windows-2022, ubuntu-latest, macos-15]
 
     steps:
       - uses: actions/checkout@v4
@@ -152,80 +55,41 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Clean previous build artifacts
+      - name: Build wheels
         run: |
-          rm -rf build/ wheelhouse/ dist/
-          find . -name "*.egg-info" -type d -exec rm -rf {} +
-
-      - name: copy data to root (unix-like)
-        run: |
-          ls -la
-          cp -r ${{env.working-directory}}/* .
-        continue-on-error: true
-
-      - name: Install cibuildwheel
-        run: python -m pip install --upgrade cibuildwheel==2.23.3
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install --force-reinstall ninja
-          python -m pip install flake8 numpy pytest meson meson-python charset-normalizer setuptools
-          #if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-
-      - name: Build wheels mac
-        run: |
+          python -m pip install cibuildwheel==4.4.0
           python -m cibuildwheel --output-dir wheelhouse
-        env:
-          CIBW_BEFORE_BUILD: |
-            pip install numpy meson meson-python charset-normalizer setuptools ninja
-            meson setup --wipe build
-          CIBW_BUILD: cp311-* cp312-* cp313-* 
-          # CIBW_ARCHS_MACOS: arm64, universal2
-          CIBW_ARCHS_MACOS: arm64
-          CIBW_ENVIRONMENT_MACOS: MACOSX_DEPLOYMENT_TARGET=11.0
-          # CIBW_REPAIR_WHEEL_COMMAND_MACOS: "delocate-wheel --require-archs arm64 --check-archs --ignore-missing-dependencies {wheel}"
-          CIBW_REPAIR_WHEEL_COMMAND_MACOS: "python repair_wheel_mac.py -w {dest_dir} {wheel}"
-          CIBW_BEFORE_ALL_MACOS: |
-            brew uninstall gcc
-            brew install gcc
-            python -m pip install --force-reinstall ninja
+
       - uses: actions/upload-artifact@v4
         with:
-          name: cibw-wheels-${{ matrix.os }}-${{ strategy.job-index }}
+          name: cibw-wheels-${{ matrix.os }}
           path: ./wheelhouse/*.whl
 
   build_sdist:
     name: Build source distribution
     needs: [ test_code ]
     runs-on: ubuntu-latest
-    env:
-      working-directory: ./python
-    if: github.ref == 'refs/heads/master' # ||  github.ref == 'refs/heads/migration_meson'
+    if: github.ref == 'refs/heads/master' || github.event_name == 'pull_request'
     steps:
-      - uses: actions/checkout@v2
-      - name: Set up Python
-        uses: actions/setup-python@v2
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
         with:
-          python-version: '3.x'
-      - name: copy data to root (unix-like)
-        run: |
-          cp -r ${{env.working-directory}}/* .
-        continue-on-error: true
+          python-version: '3.12'
 
-      - name: Install dependencies
-        run: |
-          python -m pip install numpy setuptools
       - name: Build sdist
         run: |
-          python setup.py sdist
+          sudo apt-get update
+          sudo apt-get install -y gfortran libopenblas-dev
+          python -m pip install build
+          python -m build --sdist
+
       - uses: actions/upload-artifact@v4
         with:
           name: cibw-sdist
           path: dist/*.tar.gz
 
   upload_pypi:
-    needs: [build_wheels, build_wheels_mac, build_sdist, test_code]
+    needs: [build_wheels, build_sdist, test_code]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/master'
     # upload to PyPI on every tag starting with 'v'

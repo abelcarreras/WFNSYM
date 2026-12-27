@@ -1,0 +1,32 @@
+wfnsymlib_sources = files(
+  'VRoutines.F',
+  'aos_product.F',
+  'get_basis_lib.F',
+  'get_dim.F',
+  'get_mos.F',
+  'group_dim.F',
+  'group_table.F',
+  'lib_main.F',
+  'make_molden.F',
+  'make_s.F',
+  'make_uhfno.F',
+  'overlap.F',
+  'print_routines.F',
+  'read_routines.F',
+  'sym_routines.F',
+)
+
+qsymlib_sources = files(
+  'VRoutines.F',
+  'center_dens.F',
+  'dens_basis_lib.F',
+  'denslib.F',
+  'group_dim.F',
+  'make_dens.F',
+  'norma.F',
+  'overlap.F',
+  'self_similarity.F',
+  'sym_overlap.F',
+  'sym_routines.F',
+  'sym_transform.F',
+)

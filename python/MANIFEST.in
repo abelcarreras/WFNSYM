@@ -1,3 +1,0 @@
-include *.pyf *.c *.build
-include repair_wheel_mac.py
-include README.md

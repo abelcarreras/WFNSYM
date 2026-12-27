@@ -1,0 +1,62 @@
+[build-system]
+build-backend = "mesonpy"
+requires = [
+    "meson-python>=0.18",
+    # Extensions built against numpy 2.x run with any numpy>=2.0
+    "numpy>=2.0",
+]
+
+[project]
+name = "wfnsympy"
+description = "Continuous symmetry measures (CSM) of the electronic wave function of molecules"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Abel Carreras", email = "abelcarreras83@gmail.com" }]
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=2.0",
+    "scipy",
+]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Fortran",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Chemistry",
+]
+# Read by meson.build from python/wfnsympy/__init__.py
+dynamic = ["version"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.urls]
+Homepage = "https://github.com/abelcarreras/WFNSYM"
+
+[tool.meson-python.args]
+# meson-python builds in release mode (-O3) by default; this code is built and tested with -O2
+setup = ["-Doptimization=2"]
+
+[tool.cibuildwheel]
+build = "cp311-* cp312-* cp313-*"
+skip = "*-musllinux_*"
+test-extras = ["test"]
+test-sources = ["python/unittest"]
+test-command = "cd python/unittest && python -m pytest"
+
+[tool.cibuildwheel.linux]
+archs = "x86_64"
+before-all = "dnf install -y openblas-devel"
+
+[tool.cibuildwheel.macos]
+archs = "arm64"
+# Homebrew's libgfortran, which is bundled in the wheel, only supports the
+# macOS version it was built for: keep this in line with the CI runner.
+environment = { MACOSX_DEPLOYMENT_TARGET = "15.0" }
+before-all = "brew uninstall gcc; brew install gcc"
+
+[tool.cibuildwheel.windows]
+archs = "AMD64"
+# Forward slashes: cibuildwheel drops backslashes in environment values
+environment = { PATH = "C:/msys64/ucrt64/bin;$PATH" }
+before-all = "C:\\msys64\\usr\\bin\\pacman -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-gcc-fortran mingw-w64-ucrt-x86_64-openblas mingw-w64-ucrt-x86_64-pkgconf"
